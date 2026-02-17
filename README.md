@@ -6,10 +6,7 @@ The **BMS Master** is the central control unit for a Battery Management System. 
 
 * **Dual CAN Bus Communication:** Integrated support for both the main vehicle CAN (CAN1) and dedicated battery pack communication (CAN2).
 * **Radio Telemetry:** Wireless communication using the **nRF905** transceiver via SPI interface.
-* **Precision Sensing:** Real-time monitoring of:
-    * Main Battery Voltage.
-    * Main Battery Current (via Hall Effect sensor).
-    * Temperature (ADC).
+* **Precision Sensing:** Real-time monitoring of battery voltage, current (Hall sensor), and temperature via ADC.
 * **RS485 Interface:** Dedicated communication link for **JK BMS (Dikong)** integration.
 * **Abstraction Layer:** Built using a custom peripheral driver layer to standardize the workflow and simplify debugging across the STM32 platform.
 
@@ -52,13 +49,18 @@ The following table describes the pin mapping for the STM32 MCU as configured on
 
 ## Project Status
 
-### 🟡 Under Construction
-* **ADC Sensing:** Finalizing calibration for Voltage, Current, and Temperature readings.
-* **RS485:** Implementing the communication protocol for JK BMS (Dikong) integration.
+### ✅ Completed (Module logic implemented)
+* **ADC Sensing:** Reliable reading of Voltage, Current, and Temperature values.
+* **Radio Communication:** nRF905 transceiver logic and SPI driver fully operational.
+* **CAN Communication:** Both CAN1 (Vehicle) and CAN2 (Battery) interfaces are functional.
 
-### ⚪ Planned / Upcoming
-* **CAN1 / CAN2:** Full integration of high-level communication stacks.
-* **Radio:** nRF905 driver development and SPI timing optimization.
+### 🟡 Under Construction
+* **RS485 Communication:** Implementation of the protocol for JK BMS (Dikong) integration.
+* **Error Management:** Developing comprehensive error reporting and handling via `Error_Handler`.
+
+### 🧪 Testing & Validation
+> [!IMPORTANT]
+> While the core logic for **CAN**, **Radio**, and **ADC** modules is completed, they are currently in the **validation phase**. Rigorous hardware-in-the-loop testing is required to ensure stability and accuracy under real-world conditions before final deployment.
 
 ---
 
