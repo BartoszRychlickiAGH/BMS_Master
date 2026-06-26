@@ -16,6 +16,7 @@
 
 /* Includes ----------------------------------------------------------------------------------  */
 #include "BMS.h"
+#include "BMS_CAN_driver.h"
 
 /* Variable --------------------------------------------------------------------------------  */
 extern uint32_t lastTick;
@@ -40,6 +41,7 @@ HAL_StatusTypeDef BMS_Init(BMS_TypeDef* bms,  CAN_HandleTypeDef* bhcan1, CAN_Han
 
 	// reseting array which stores cells' voltages, whose values are provided by CAN2
 	for(int i = 0; i< 7; ++i){ memset(bms->bmsCAN.CAN2_temperatureCells[i], 0, sizeof(bms->bmsCAN.CAN2_temperatureCells[i][0]));}
+	bms->bmsCAN.CAN2_rxPending = 0;
 
 	//Init of NRF905
 	if(BMS_NRF905_Init(bms) != HAL_OK){
@@ -76,6 +78,9 @@ HAL_StatusTypeDef BMS_Mode_Normal(BMS_TypeDef* bms){
 	if(BMS_ADC_ReadValues(bms) != HAL_OK){
 		return HAL_ERROR;
 	}
+
+	// Process pending CAN2 RX (deferred from ISR)
+	BMS_CAN_HandleCAN2Rx(bms);
 
 	// Send Data via CAN
 	CAN_HandleScheduled(bms->bmsCAN.bhcan1, &bms->bmsCAN.CAN1_Buff);

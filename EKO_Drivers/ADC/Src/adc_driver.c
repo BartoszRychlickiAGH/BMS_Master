@@ -305,13 +305,12 @@ __weak HAL_StatusTypeDef  ADC_GetValue(ADC_HandleTypeDef* hadc, ADC_ChannelsType
 }
 
 
-/*
- * @brief Empty implementation of callback function | If body of this function should does some functionalities, then implementation is required
+/**
+ * @brief Empty ADC conversion-complete callback (override weak HAL default).
  */
-void               HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc){
-
-	UNUSED(hadc); // unused variable to avoid warnings
-
+void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)
+{
+	UNUSED(hadc);
 }
 
 /**

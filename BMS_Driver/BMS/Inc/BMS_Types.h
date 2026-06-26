@@ -110,6 +110,7 @@ typedef struct{
 	CAN_ScheduledMsgList CAN1_Buff;													/*<CAN1 frames buffer>*/
 
 	uint8_t 			 CAN2_temperatureCells[7][9];								/*<CAN2's received value (ready to send via CAN1) buff>*/
+	volatile uint8_t 	 CAN2_rxPending;												/*<Set in CAN2 RX ISR, cleared in BMS_CAN_HandleCAN2Rx>*/
 
 }CAN_BMSTypeDef;
 

@@ -66,6 +66,11 @@ HAL_StatusTypeDef BMS_ADC_Read_Voltage(BMS_TypeDef* bms){
 	// Calculating voltage before voltage divider
 	voltage_f *= 28.362637362637362637362637362637f;
 
+	// checking from which power rail ADC measures VCC
+	if(voltage_f < 3.3f){
+		voltage_f = 3.3f;
+	}
+
 	// scaling real value with factor and offset
 	if(BMS_CAN_ScallingParams(bms, ADC_VOLTAGE_CH, &voltage_f) != HAL_OK){
 		return HAL_ERROR;
@@ -94,10 +99,11 @@ HAL_StatusTypeDef BMS_ADC_Read_Temperature(BMS_TypeDef* bms){
 	}
 
 	// calculating resistance
-	Rt = 12456 / voltage_f * (3.218f - voltage_f);
+
+	Rt = 10000.0f * (VCC_SUPPLY_VOLTAGE / voltage_f - 1);
 
 	// Calculating and calibrating temperature
-	temperature_f = BMS_ADC_NTC_calibrateTemperature(BMS_ADC_NTC_GetTemperature(Rt) + 1.4f);
+	temperature_f = BMS_ADC_NTC_GetTemperature(Rt);
 
 	// security check if calculated temperature exceeds calculations range
 	if(temperature_f > 100 || temperature_f < 0){

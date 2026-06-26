@@ -110,7 +110,7 @@ int main(void)
   /*BMS---------------------------------------------------------*/
   // Init of BMS to launch workflow
   if(BMS_Init(&bms, &hcan1, &hcan2, &hadc1, &hspi1, &huart1) != HAL_OK){
-	  Error_Handler();
+	  BMS_Mode_Change(&bms, BMS_Error);
   }
 
   /* USER CODE END 2 */

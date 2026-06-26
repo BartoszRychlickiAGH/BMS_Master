@@ -1,6 +1,6 @@
 /**
   ******************************************************************************
-  * @file      BMS.c
+  * @file      BMS_CAN_driver.c
   * @author    Bartosz Rychlicki
   * @Title     C source files of all functions' bodies required for implementation for BMS Master's CAN peripheral
   * @brief     Functions contain logical implementation of BMS CAN workflow.
@@ -19,7 +19,6 @@
 /* Variables ---------------------------------------------------------*/
 extern BMS_TypeDef bms;
 
-
 /* Functions' bodies -------------------------------------------------*/
 HAL_StatusTypeDef BMS_CAN_Init(BMS_TypeDef* bms){
 
@@ -31,9 +30,6 @@ HAL_StatusTypeDef BMS_CAN_Init(BMS_TypeDef* bms){
 	if(HAL_CAN_ActivateNotification(bms->bmsCAN.bhcan2, CAN_IT_RX_FIFO0_MSG_PENDING) != HAL_OK){
 		return HAL_ERROR;
 	}
-
-	// Launching CAN1
-	CAN_Init(bms->bmsCAN.bhcan1);
 
 	// Adding frames co-related to peripherals data
 	if(BMS_CAN_AddPeripheralFrames(bms) != HAL_OK){
@@ -70,33 +66,30 @@ HAL_StatusTypeDef BMS_CAN_AddMessage(BMS_TypeDef* bms, uint32_t Id, uint8_t DLC,
 			break;
 		case BMS_THERM2_ID:
 			msg.GetData = BMS_CAN_Get_CAN2_Data_Therm2;
-				break;
+			break;
 		case BMS_THERM3_ID:
 			msg.GetData = BMS_CAN_Get_CAN2_Data_Therm3;
-				break;
+			break;
 		case BMS_THERM4_ID:
 			msg.GetData = BMS_CAN_Get_CAN2_Data_Therm4;
-				break;
+			break;
 		case BMS_THERM5_ID:
 			msg.GetData = BMS_CAN_Get_CAN2_Data_Therm5;
-				break;
+			break;
 		case BMS_THERM6_ID:
 			msg.GetData = BMS_CAN_Get_CAN2_Data_Therm6;
-				break;
+			break;
 		case BMS_THERM7_ID:
 			msg.GetData = BMS_CAN_Get_CAN2_Data_Therm7;
-				break;
+			break;
 		case BMS_THERM8_ID:
 			msg.GetData = BMS_CAN_Get_CAN2_Data_Therm8;
-				break;
+			break;
 		case BMS_THERM9_ID:
 			msg.GetData = BMS_CAN_Get_CAN2_Data_Therm9;
-				break;
+			break;
 		default:
-
-			// return error status in case wrong Id has been given
 			return HAL_ERROR;
-		break;
 	}
 
 
@@ -141,9 +134,12 @@ void BMS_CAN_Get_ADC_Data(uint8_t *data){
 }
 
 void BMS_CAN_PackCAN2Temps(uint8_t* data, uint8_t thermId){
+	uint32_t primask = __get_PRIMASK();
+	__disable_irq();
 	for(int i = 0; i < 7; ++i){
 		data[i] = (uint8_t)bms.bmsCAN.CAN2_temperatureCells[i][thermId];
 	}
+	__set_PRIMASK(primask);
 }
 
 
@@ -170,46 +166,59 @@ uint8_t BMS_CAN_GetLSB(uint16_t value){
 HAL_StatusTypeDef BMS_CAN_ScallingParams(BMS_TypeDef* bms, uint8_t channel, float* value_f){
 
 	switch(channel){
-		case ADC_VOLTAGE_CH:
+    case ADC_VOLTAGE_CH:
 
-			// calculating binary type of read voltage with factor and offset
-			bms->bmsADC.ADC_voltTempCurr[0] = (*value_f - VOLTAGE_OFFSET)     / VOLTAGE_GAIN;
-			break;
-		case ADC_CURRENT_CH:
+        bms->bmsADC.ADC_voltTempCurr[0] = (uint16_t)((*value_f - VOLTAGE_OFFSET) / VOLTAGE_GAIN);
+        break;
 
-			// calculating binary type of read voltage with factor and offset
-			bms->bmsADC.ADC_voltTempCurr[2] = (*value_f - CURRENT_OFFSET)     / CURRENT_GAIN;
-			break;
-		case ADC_TEMP_CH:
+    case ADC_CURRENT_CH:
 
-			// calculating binary type of read voltage with factor and offset
-			bms->bmsADC.ADC_voltTempCurr[1] = (*value_f - TEMPERATURE_OFFSET) / TEMPERATURE_GAIN;
-			break;
-		default:
+        bms->bmsADC.ADC_voltTempCurr[2] = (uint16_t)((*value_f - CURRENT_OFFSET) / CURRENT_GAIN);
+        break;
 
-			// returning error state in case incorrect channel was given
-			return HAL_ERROR;
-			break;
-	}
+    case ADC_TEMP_CH:
 
+        bms->bmsADC.ADC_voltTempCurr[1] = (uint16_t)((*value_f - TEMPERATURE_OFFSET) / TEMPERATURE_GAIN);
+        break;
+
+    default:
+        return HAL_ERROR;
+}
 	return HAL_OK;
 }
 
-void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan){
-	if(hcan->Instance == CAN2){
+void BMS_CAN_HandleCAN2Rx(BMS_TypeDef *bms)
+{
+	uint32_t primask = __get_PRIMASK();
+	__disable_irq();
+	if (!bms->bmsCAN.CAN2_rxPending) {
+		__set_PRIMASK(primask);
+		return;
+	}
+	bms->bmsCAN.CAN2_rxPending = 0;
+	__set_PRIMASK(primask);
 
-		static CAN_RxHeaderTypeDef RxHeader;	// Init header for Rx frame
-		static uint8_t* rxData;				// Init data storage for Rx frame's data
+	CAN_HandleTypeDef *hcan = bms->bmsCAN.bhcan2;
+	while (HAL_CAN_GetRxFifoFillLevel(hcan, CAN_RX_FIFO0) > 0) {
+		CAN_RxHeaderTypeDef rxHeader;
+		uint8_t rxData[CAN_MAX_DLC];
 
-		if(HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &RxHeader, rxData) == HAL_OK){
-
-			// calculating received Number of PCB which sent frame and thermistor index, whose temperature has been sent.
-			int pcbIndex = (RxHeader.StdId - 200) / 10;						// extracting number from Id, PCB index stand as a second number in frame's ID
-			uint8_t thermIndex = RxHeader.StdId - 200 - pcbIndex * 10;		// extracting number from Id, thermistor index stand as a third number in frame's ID
-
-			// overwriting container for cells' temperatures with new value. indexes are decreamented cause indexes in arrays starts from index 0, but calculated numbers start from 1
-			bms.bmsCAN.CAN2_temperatureCells[pcbIndex - 1][thermIndex - 1] = rxData[0];
-
+		if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &rxHeader, rxData) != HAL_OK) {
+			break;
 		}
+
+		primask = __get_PRIMASK();
+		__disable_irq();
+		int pcbIndex = (rxHeader.StdId - 200) / 10;
+		uint8_t thermIndex = rxHeader.StdId - 200 - pcbIndex * 10;
+		bms->bmsCAN.CAN2_temperatureCells[pcbIndex - 1][thermIndex - 1] = rxData[0];
+		__set_PRIMASK(primask);
+	}
+}
+
+void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
+{
+	if (hcan->Instance == CAN2) {
+		bms.bmsCAN.CAN2_rxPending = 1;
 	}
 }

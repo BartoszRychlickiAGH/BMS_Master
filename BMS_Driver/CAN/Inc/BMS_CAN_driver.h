@@ -38,12 +38,12 @@ extern "C" {
 */
 
 // CAN Scaling parameters
-#define VOLTAGE_OFFSET          12.0f
-#define VOLTAGE_GAIN 		    0.0059f
-#define CURRENT_OFFSET          300.0f
-#define CURRENT_GAIN 		    0.1465f
-#define TEMPERATURE_OFFSET      50.0f
-#define TEMPERATURE_GAIN        0.024f
+#define VOLTAGE_OFFSET          0.0f
+#define VOLTAGE_GAIN 		    0.00013f
+#define CURRENT_OFFSET          -300.0f
+#define CURRENT_GAIN 		    0.00916f
+#define TEMPERATURE_OFFSET      0.0f
+#define TEMPERATURE_GAIN        0.001526f
 
 // CAN Frames DLCs
 #define BMS_NODE_DLC		    8
@@ -105,6 +105,8 @@ uint8_t 		  BMS_CAN_GetMSB(uint16_t value);
 uint8_t 		  BMS_CAN_GetLSB(uint16_t value);
 
 HAL_StatusTypeDef BMS_CAN_ScallingParams(BMS_TypeDef* bms, uint8_t channel, float* value_f);
+
+void 			  BMS_CAN_HandleCAN2Rx(BMS_TypeDef* bms);
 
 void 			  HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan);
 
